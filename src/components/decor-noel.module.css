@@ -1,0 +1,98 @@
+/*
+ * Décor de fin d'année (src/components/decor-noel.tsx).
+ * Au-dessus de tout le contenu (en-têtes, menus, fenêtres et toasts, z-index 40 à 60).
+ * Thème sombre : comme globals.css, choix explicite [data-theme] ou, à défaut, réglage système.
+ */
+.neige,
+.guirlande {
+  position: fixed;
+  pointer-events: none;
+}
+
+.neige {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9000;
+}
+
+.guirlande {
+  /* Application installée (PWA, viewport-fit=cover) : sous la barre d'état et l'encoche */
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  height: 32px;
+  overflow: hidden;
+  z-index: 9001;
+}
+.guirlande svg {
+  display: block;
+}
+
+.fil {
+  fill: none;
+  stroke: #1f4a24;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+:global(html[data-theme="dark"]) .fil {
+  stroke: #7fa883;
+}
+
+.culot {
+  fill: #8f9298;
+}
+:global(html[data-theme="dark"]) .culot {
+  fill: #c3c6cc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(html:not([data-theme="light"])) .fil {
+    stroke: #7fa883;
+  }
+  :global(html:not([data-theme="light"])) .culot {
+    fill: #c3c6cc;
+  }
+}
+
+/* Chaque ampoule se balance doucement autour de son culot */
+.balance {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: balance 3.2s ease-in-out infinite alternate;
+}
+
+.ampoule {
+  animation: scintille 2.4s ease-in-out infinite;
+}
+.halo {
+  animation: halo 2.4s ease-in-out infinite;
+}
+
+@keyframes balance {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(6deg); }
+}
+@keyframes scintille {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@keyframes halo {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 0.05; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balance,
+  .ampoule,
+  .halo {
+    animation: none;
+  }
+}
+
+@media print {
+  .neige,
+  .guirlande {
+    display: none;
+  }
+}

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
+import { DecorNoel } from "@/components/decor-noel";
 import { AuthProvider } from "@/lib/auth-context";
 import { ConnectivityProvider } from "@/lib/connectivity-context";
 import { PwaProvider } from "@/lib/pwa-context";
@@ -67,6 +68,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <AuthProvider>{children}</AuthProvider>
           </ConnectivityProvider>
         </PwaProvider>
+        {/* Guirlande et neige sur toutes les pages, du 1er décembre au 6 janvier */}
+        <DecorNoel />
       </body>
     </html>
   );
