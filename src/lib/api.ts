@@ -78,6 +78,18 @@ export async function login(username: string, password: string): Promise<Tokens>
   return data as Tokens;
 }
 
+/** Entrée depuis l'ERP : le billet (une minute, une seule fois) remplace l'identifiant et le mot de passe. */
+export async function entrerDepuisErp(billet: string): Promise<Tokens> {
+  const res = await fetch(`${API_V1}/auth/erp/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ billet }),
+  });
+  const data = await parseBody(res);
+  if (!res.ok) throw new ApiError(res.status, data, "Entrée refusée");
+  return data as Tokens;
+}
+
 export async function refreshAccessToken(refresh: string): Promise<Tokens> {
   const res = await fetch(`${API_V1}/auth/token/refresh/`, {
     method: "POST",

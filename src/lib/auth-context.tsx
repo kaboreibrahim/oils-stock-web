@@ -15,6 +15,7 @@ import { Toast, type FlashMessage } from "@/components/toast";
 
 import {
   API_V1,
+  entrerDepuisErp,
   estErreurReseau,
   fetchMe,
   login as apiLogin,
@@ -38,6 +39,8 @@ interface AuthState {
   status: Status;
   user: Me | null;
   login: (username: string, password: string) => Promise<void>;
+  /** Ouvre la session avec le billet donné par l'ERP. */
+  loginErp: (billet: string) => Promise<void>;
   /** Révoque la session côté serveur en best-effort, puis efface toujours l'état local. */
   logout: () => Promise<void>;
   authFetch: AuthFetch;
@@ -124,6 +127,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // retour de la connexion.
   const sessionNonVerifiee = useRef(false);
 
+  // Vrai dès qu'une nouvelle session est ouverte : la reprise de l'ancienne, si
+  // elle répond après, ne doit plus rien changer (entrée depuis l'ERP).
+  const nouvelleSession = useRef(false);
+
   // Hydratation au chargement : reprend une session depuis le localStorage,
   // rafraîchit le token si besoin. Une panne réseau ne déconnecte JAMAIS — on
   // repart sur le profil mis en cache. Seule une erreur d'authentification
@@ -135,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     const appliquer = (t: Tokens, me: Me, nonVerifiee = false) => {
-      if (cancelled) return;
+      if (cancelled || nouvelleSession.current) return;
       sessionNonVerifiee.current = nonVerifiee;
       setTokens(t);
       setUser(me);
@@ -155,7 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const next = await refreshAccessToken(stored.refresh);
           const me = await fetchMe(next.access);
-          if (cancelled) return;
+          if (cancelled || nouvelleSession.current) return;
           writeTokens(next);
           appliquer(next, me);
         } catch (e2) {
@@ -163,7 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (cachedUser) appliquer(stored, cachedUser, true);
             return;
           }
-          if (cancelled) return;
+          if (cancelled || nouvelleSession.current) return;
           writeTokens(null);
           writeCachedUser(null);
           setStatus("anonymous");
@@ -201,9 +208,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (username: string, password: string) => {
-    const t = await apiLogin(username, password);
+  const ouvrir = useCallback(async (t: Tokens) => {
     const me = await fetchMe(t.access);
+    nouvelleSession.current = true;
     // Compte potentiellement différent du précédent : on purge le cache API du SW.
     viderCacheApiSW();
     writeTokens(t);
@@ -212,8 +219,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setTokens(t);
     setUser(me);
     setStatus("authenticated");
-    setFlash({ type: "success", text: `Bienvenue, ${me.username} !` });
+    setFlash({ type: "success", text: `Bienvenue, ${me.first_name || me.username} !` });
   }, []);
+
+  const login = useCallback(
+    async (username: string, password: string) => ouvrir(await apiLogin(username, password)),
+    [ouvrir],
+  );
+  const loginErp = useCallback(async (billet: string) => ouvrir(await entrerDepuisErp(billet)), [ouvrir]);
 
   const logout = useCallback(async () => {
     const username = user?.username;
@@ -267,8 +280,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<AuthState>(
-    () => ({ status, user, login, logout, authFetch }),
-    [status, user, login, logout, authFetch],
+    () => ({ status, user, login, loginErp, logout, authFetch }),
+    [status, user, login, loginErp, logout, authFetch],
   );
 
   return (

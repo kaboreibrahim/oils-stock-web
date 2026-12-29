@@ -118,8 +118,11 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   // Enregistrement du SW + flux de mise à jour.
   useEffect(() => {
     let recharge = false;
+    // À la toute première visite, le service worker prend la main sans qu'il y ait de
+    // nouvelle version : recharger ferait perdre ce qui est en cours (entrée depuis l'ERP).
+    const dejaControle = Boolean(navigator.serviceWorker?.controller);
     const surControllerChange = () => {
-      if (recharge) return;
+      if (recharge || !dejaControle) return;
       recharge = true;
       window.location.reload();
     };
